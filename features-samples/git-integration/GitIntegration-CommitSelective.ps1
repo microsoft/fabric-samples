@@ -1,12 +1,12 @@
 # This sample script calls the Fabric API to programmatically commit selective changes from workspace to Git.
 
 # For documentation, please see:
-# https://learn.microsoft.com/en-us/rest/api/fabric/core/git/get-status
-# https://learn.microsoft.com/en-us/rest/api/fabric/core/git/commit-to-git
+# https://learn.microsoft.com/rest/api/fabric/core/git/get-status
+# https://learn.microsoft.com/rest/api/fabric/core/git/commit-to-git
 
 # Instructions:
-# 1. Install PowerShell (https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell)
-# 2. Install Azure PowerShell Az module (https://learn.microsoft.com/en-us/powershell/azure/install-azure-powershell)
+# 1. Install PowerShell (https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+# 2. Install Azure PowerShell Az module (https://learn.microsoft.com/powershell/azure/install-azure-powershell)
 # 3. Run PowerShell as an administrator
 # 4. Fill in the parameters below
 # 5. Change PowerShell directory to where this script is saved
