@@ -140,13 +140,30 @@ function WaitForOperation($operationId, $retryAfter) {
 
 function GetGitStatus($workspaceId) {
     $gitStatusUrl = "$global:baseUrl/workspaces/$workspaceId/git/status"
-    $gitStatusResponse = Invoke-RestMethod -Headers $global:fabricHeaders -Uri $gitStatusUrl -Method GET
+    $gitStatusResponse = Invoke-WebRequest -Headers $global:fabricHeaders -Uri $gitStatusUrl -Method GET
 
-    if (!$gitStatusResponse) {
+    # Get Status returns 200 OK with the result, or 202 Accepted with an empty body while it runs as a long running operation
+    if ($gitStatusResponse.StatusCode -eq 202) {
+        $operationId = $gitStatusResponse.Headers['x-ms-operation-id']
+        $retryAfter = $gitStatusResponse.Headers['Retry-After']
+        Write-Host "Get Status is running as long running operation '$operationId'. Waiting for it to complete."
+
+        $operationState = WaitForOperation $operationId $retryAfter
+        if ($operationState.Status -ne "Succeeded") {
+            throw "Get Status failed. Error response: $($operationState.Error | ConvertTo-Json)"
+        }
+
+        $getOperationResultUrl = "$global:baseUrl/operations/$operationId/result"
+        $gitStatus = Invoke-RestMethod -Headers $global:fabricHeaders -Uri $getOperationResultUrl -Method GET
+    } else {
+        $gitStatus = $gitStatusResponse.Content | ConvertFrom-Json
+    }
+
+    if (!$gitStatus) {
         throw "Get Status didn't return a result. Try again later."
     }
 
-    return $gitStatusResponse
+    return $gitStatus
 }
 
 function StopIfGitIsAhead($gitStatusResponse) {
@@ -169,6 +186,12 @@ function StopIfGitIsAhead($gitStatusResponse) {
 function CommitAndWait($workspaceId, $commitToGitBody) {
     $commitToGitUrl = "$global:baseUrl/workspaces/$workspaceId/git/commitToGit"
     $commitToGitResponse = Invoke-WebRequest -Headers $global:fabricHeaders -Uri $commitToGitUrl -Method POST -Body $commitToGitBody
+
+    # 200 OK means the commit already completed; only 202 Accepted returns a long running operation to poll
+    if ($commitToGitResponse.StatusCode -eq 200) {
+        Write-Host "Commit completed successfully." -ForegroundColor Green
+        return
+    }
 
     $operationId = $commitToGitResponse.Headers['x-ms-operation-id']
     $retryAfter = $commitToGitResponse.Headers['Retry-After']
