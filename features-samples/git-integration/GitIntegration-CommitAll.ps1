@@ -1,16 +1,17 @@
 # This sample script calls the Fabric API to programmatically commit all changes from workspace to Git.
 
 # For documentation, please see:
-# https://learn.microsoft.com/en-us/rest/api/fabric/core/git/commit-to-git
+# https://learn.microsoft.com/rest/api/fabric/core/git/get-status
+# https://learn.microsoft.com/rest/api/fabric/core/git/commit-to-git
 
 # Instructions:
-# 1. Install PowerShell (https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell)
-# 2. Install Azure PowerShell Az module (https://learn.microsoft.com/en-us/powershell/azure/install-azure-powershell)
+# 1. Install PowerShell (https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+# 2. Install Azure PowerShell Az module (https://learn.microsoft.com/powershell/azure/install-azure-powershell)
 # 3. Run PowerShell as an administrator
 # 4. Fill in the parameters below
 # 5. Change PowerShell directory to where this script is saved
 # 6. > ./GitIntegration-CommitAll.ps1
-# 7. [Optional] Wait for long running operation to be completed - see LongRunningOperation-Polling.ps1
+# 7. The script waits for the commit to complete and reports the result
 
 # Parameters - fill these in before running the script!
 # =====================================================
@@ -115,6 +116,90 @@ function GetErrorResponse($exception) {
     return $errorResponse
 }
 
+function WaitForOperation($operationId, $retryAfter) {
+    # Poll the long running operation until it completes
+    $getOperationStateUrl = "$global:baseUrl/operations/$operationId"
+    $sleepSeconds = 5
+    if ($retryAfter) { $sleepSeconds = [int]"$retryAfter" }
+
+    do {
+        $operationState = Invoke-RestMethod -Headers $global:fabricHeaders -Uri $getOperationStateUrl -Method GET
+        Write-Host "Long running operation status: $($operationState.Status)"
+        if ($operationState.Status -in @("NotStarted", "Running")) {
+            Start-Sleep -Seconds $sleepSeconds
+        }
+    } while ($operationState.Status -in @("NotStarted", "Running"))
+
+    return $operationState
+}
+
+function GetGitStatus($workspaceId) {
+    $gitStatusUrl = "$global:baseUrl/workspaces/$workspaceId/git/status"
+    $gitStatusResponse = Invoke-WebRequest -Headers $global:fabricHeaders -Uri $gitStatusUrl -Method GET
+
+    # Get Status returns 200 OK with the result, or 202 Accepted with an empty body while it runs as a long running operation
+    if ($gitStatusResponse.StatusCode -eq 202) {
+        $operationId = $gitStatusResponse.Headers['x-ms-operation-id']
+        $retryAfter = $gitStatusResponse.Headers['Retry-After']
+        Write-Host "Get Status is running as long running operation '$operationId'. Waiting for it to complete."
+
+        $operationState = WaitForOperation $operationId $retryAfter
+        if ($operationState.Status -ne "Succeeded") {
+            throw "Get Status failed. Error response: $($operationState.Error | ConvertTo-Json)"
+        }
+
+        $getOperationResultUrl = "$global:baseUrl/operations/$operationId/result"
+        $gitStatus = Invoke-RestMethod -Headers $global:fabricHeaders -Uri $getOperationResultUrl -Method GET
+    } else {
+        $gitStatus = $gitStatusResponse.Content | ConvertFrom-Json
+    }
+
+    if (!$gitStatus) {
+        throw "Get Status didn't return a result. Try again later."
+    }
+
+    return $gitStatus
+}
+
+function StopIfGitIsAhead($gitStatusResponse) {
+    # Commit is blocked while the Git branch has commits that aren't in the workspace yet
+    if ($gitStatusResponse.WorkspaceHead -eq $gitStatusResponse.RemoteCommitHash) {
+        return $false
+    }
+
+    Write-Host "Can't commit: the Git branch has commits that aren't in the workspace yet (workspace head: '$($gitStatusResponse.WorkspaceHead)', remote commit: '$($gitStatusResponse.RemoteCommitHash)'). Update the workspace from Git first (see GitIntegration-UpdateFromGit.ps1), then run this script again." -ForegroundColor Red
+
+    $conflicts = @($gitStatusResponse.Changes | Where-Object { $_.ConflictType -eq "Conflict" })
+    if ($conflicts.Count -gt 0) {
+        Write-Host "Items changed in both the workspace and Git (resolve them during the update):" -ForegroundColor Red
+        $conflicts | ForEach-Object { Write-Host " - $($_.ItemMetadata.DisplayName) ($($_.ItemMetadata.ItemType))" -ForegroundColor Red }
+    }
+
+    return $true
+}
+
+function CommitAndWait($workspaceId, $commitToGitBody) {
+    $commitToGitUrl = "$global:baseUrl/workspaces/$workspaceId/git/commitToGit"
+    $commitToGitResponse = Invoke-WebRequest -Headers $global:fabricHeaders -Uri $commitToGitUrl -Method POST -Body $commitToGitBody
+
+    # 200 OK means the commit already completed; only 202 Accepted returns a long running operation to poll
+    if ($commitToGitResponse.StatusCode -eq 200) {
+        Write-Host "Commit completed successfully." -ForegroundColor Green
+        return
+    }
+
+    $operationId = $commitToGitResponse.Headers['x-ms-operation-id']
+    $retryAfter = $commitToGitResponse.Headers['Retry-After']
+    Write-Host "Long Running Operation ID: '$operationId' has been scheduled with a retry-after time of '$retryAfter' seconds."
+
+    $operationState = WaitForOperation $operationId $retryAfter
+    if ($operationState.Status -eq "Failed") {
+        Write-Host "Commit failed. Error response: $($operationState.Error | ConvertTo-Json)" -ForegroundColor Red
+    } else {
+        Write-Host "Commit completed successfully." -ForegroundColor Green
+    }
+}
+
 try {
     SetFabricHeaders
 
@@ -126,23 +211,33 @@ try {
 	  return
 	}
 	
+    # Get Status
+    $gitStatusResponse = GetGitStatus $workspace.Id
+
+    # Stop if there's nothing to commit
+    $workspaceChanges = @($gitStatusResponse.Changes | Where-Object { $_.WorkspaceChange -and $_.WorkspaceChange -ne "None" })
+    if ($workspaceChanges.Count -eq 0) {
+        Write-Host "Nothing to commit. The workspace '$workspaceName' has no uncommitted changes." -ForegroundColor Yellow
+        return
+    }
+
+    # Stop if the Git branch is ahead of the workspace
+    if (StopIfGitIsAhead $gitStatusResponse) {
+        return
+    }
+
     # Commit to Git
-    Write-Host "Committing all changes from workspace '$workspaceName' to Git."
+    Write-Host "Committing all changes ($($workspaceChanges.Count) items) from workspace '$workspaceName' to Git."
 
-    $commitToGitUrl = "$global:baseUrl/workspaces/$($workspace.Id)/git/commitToGit"
-
-    $commitToGitBody = @{ 		
+    $commitToGitBody = @{
         mode = "All"
+        workspaceHead = $gitStatusResponse.WorkspaceHead
         comment = $commitMessage
     } | ConvertTo-Json
 
-    $commitToGitResponse = Invoke-WebRequest -Headers $global:fabricHeaders -Uri $commitToGitUrl -Method POST -Body $commitToGitBody
-
-    $operationId = $commitToGitResponse.Headers['x-ms-operation-id']
-    $retryAfter = $commitToGitResponse.Headers['Retry-After']
-    Write-Host "Long Running Operation ID: '$operationId' has been scheduled for committing changes from workspace '$workspaceName' to Git with a retry-after time of '$retryAfter' seconds." -ForegroundColor Green
+    CommitAndWait $workspace.Id $commitToGitBody
 
 } catch {
     $errorResponse = GetErrorResponse($_.Exception)
-    Write-Host "Failed to commit changes from workspace '$workspaceName' to Git. Error reponse: $errorResponse" -ForegroundColor Red
+    Write-Host "Failed to commit changes from workspace '$workspaceName' to Git. Error response: $errorResponse" -ForegroundColor Red
 }
