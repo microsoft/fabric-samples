@@ -1,0 +1,8 @@
+// Hourly failed events by EG error code.
+let _lookback = 7d;
+BusinessEventErrorLogs
+| where Timestamp > ago(_lookback)
+| where ErrorCategory == "InternalServerError"
+| extend ErrorCode = extract(@"^(EG\d{4})", 1, ErrorMessage)
+| summarize FailedEvents = sum(Count) by bin(Timestamp, 1h), ErrorCode
+| render timechart

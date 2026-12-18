@@ -1,0 +1,7 @@
+// Use as the query for an alert. Returns records that became available in the last five minutes.
+// Filtering on ingestion_time() includes records that arrive after a delay.
+// Keep _lookback equal to how often the alert runs (five minutes by default).
+let _lookback = 5m;
+BusinessEventErrorLogs
+| where ingestion_time() > ago(_lookback)
+| project Timestamp, WorkspaceId, ItemId, ItemKind, ErrorCategory, ErrorMessage, Count

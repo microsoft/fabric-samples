@@ -1,0 +1,6 @@
+// Business event delivery errors from the last 24 hours, newest first.
+let _lookback = 24h;
+BusinessEventErrorLogs
+| where Timestamp > ago(_lookback)
+| project Timestamp, WorkspaceId, ItemId, ItemKind, ErrorCategory, ErrorMessage, Count
+| order by Timestamp desc

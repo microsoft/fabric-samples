@@ -1,0 +1,9 @@
+// All error records for one consumer, newest first.
+// Replace the placeholder with the consumer's item ID (from the item's URL).
+let _itemId = '<consumer item ID>';
+let _lookback = 7d;
+BusinessEventErrorLogs
+| where Timestamp > ago(_lookback)
+| where ItemId == _itemId
+| project Timestamp, ItemKind, CapacityId, ErrorCategory, ErrorMessage, Count
+| order by Timestamp desc
