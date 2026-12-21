@@ -1,0 +1,9 @@
+ActionRuns
+| where Timestamp >= ago(7d)
+| summarize
+    FailureCount = count(),
+    AffectedActions = dcount(ItemId),
+    AvgDurationMs = round(avg(DurationMs), 1),
+    LastSeen = max(Timestamp)
+    by ActionType, ErrorCode
+| order by FailureCount desc
