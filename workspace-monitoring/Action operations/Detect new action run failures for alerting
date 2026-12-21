@@ -1,0 +1,8 @@
+let lookback = 10m;
+ActionRuns
+| where ingestion_time() >= ago(lookback)
+| summarize
+    FailureCount = count(),
+    ErrorCodes = make_set(ErrorCode, 10),
+    LatestTimestamp = max(Timestamp)
+    by WorkspaceName, ItemName, ItemId, ActionType
