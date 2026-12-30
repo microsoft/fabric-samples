@@ -1,313 +1,174 @@
-# Manufacturing Operations Command Center
+# Manufacturing: Plant Control Room
 
-Build a real-time view of production performance, equipment health, downtime, quality, and operational exceptions. The prompt discovers machine, line, work-order, telemetry, and production semantics before calculating KPIs.
+Start with plant health, then drill into a line or machine to investigate downtime, quality, and sensor trends. For example, see the [plant overview](../assets/screenshots/manufacturing/03-manufacturing-plant-overview.png) and [sensor telemetry](../assets/screenshots/manufacturing/04-manufacturing-sensors-and-telemetry.png).
 
-## What you’ll build
-
-- Plant, line, and machine operating-state monitoring
-- Production volume, throughput, downtime, and quality views
-- Machine-health, alarm, anomaly, and maintenance investigation
-- OEE only when Availability, Performance, and Quality are defensible
-- Live refresh, stable filters, cross-filtering, and drill-through
-
-## Before you start
-
-Review the [Getting started guide](../docs/getting-started.md) and make sure your Fabric App can access the intended Eventhouse. You may edit the scenario, terminology, default time range, refresh interval, or visual priorities before running the prompt.
+Follow [Getting started](../docs/getting-started.md) to connect your Fabric app to a KQL database. Confirm the source schema with your coding agent, then copy the block below into the app project.
 
 ## Copy this prompt
 
 ```text
-Create a Manufacturing Operations Command Center
+# Create a Real-Time Manufacturing Operations Dashboard
 
-Build a fully functional, interactive manufacturing operations dashboard using the Eventhouse already connected to this Fabric App.
+Create a fully functional, interactive Manufacturing Operations Dashboard ("Plant Control Room") within my Fabric App, using real-time data from the connected Microsoft Fabric Eventhouse:
 
-The dashboard should help plant and production teams monitor operations in real time, understand production performance, identify equipment and quality problems, and investigate individual plants, lines, machines, work orders, and production events.
+## Objective
 
-1. Discover and understand the data
+Build a professional, control-room-grade dashboard that helps plant managers, production supervisors, maintenance engineers, and quality teams monitor production in real time, detect equipment and quality issues before they cause downtime or scrap, understand the root causes of lost production, and act quickly.
 
-Before building the dashboard, examine the connected Eventhouse to identify:
+The dashboard should provide an at-a-glance view of plant health, surface emerging risks as they happen, and enable fast investigation from plant level down to an individual machine.
 
-- Plants, sites, production areas, lines, cells, and machines.
-- Machine, asset, or equipment identifiers.
-- Production runs, work orders, products, batches, and shifts.
-- Machine states such as running, idle, stopped, blocked, setup, maintenance, or faulted.
-- Production counts, good units, rejected units, scrap, and rework.
-- Planned production time, runtime, cycle time, ideal rate, and targets.
-- Downtime events, reasons, duration, and planned versus unplanned downtime.
-- Sensor telemetry such as temperature, vibration, pressure, speed, current, and energy use.
-- Quality inspections, defects, alarms, maintenance events, and anomaly signals.
-- Timestamps, units of measure, status fields, and relationships between datasets.
+## 1. Discover and understand the data
 
-Inspect representative records and profile the relevant tables.
+Before creating the dashboard:
 
-Determine whether each dataset represents:
+- Explore the Eventhouse schema (tables, columns, data types, materialized views, functions) and examine representative records.
+- Understand the meaning of timestamps, identifiers, statuses, units of measure, and ingestion cadence (how frequently new events arrive).
 
-- High-frequency telemetry.
-- A state-change event stream.
-- A periodically updated machine snapshot.
-- A production or quality transaction.
-- A downtime interval.
-- Master or reference data.
-- Historical, live, or simulated data.
+Identify which datasets represent manufacturing activities, such as:
+  - Machine/sensor telemetry (temperature, vibration, pressure, power, speed, current)
+  - Machine state changes (running, idle, stopped, fault, setup, maintenance)
+  - Production counts (good units, rejects/scrap, cycle times)
+  - Quality measurements (dimensions, weights, inspection results, specification limits)
+  - Alarms, events, downtime reasons, work orders, shifts, and production plans/targets
+  - Asset hierarchy (plant → line/area → machine/work center)
 
-Identify the grain and update pattern of each dataset. Determine whether multiple records are telemetry samples, state changes, or updates to the same production entity.
+- Infer relationships between datasets only where supported by shared identifiers and actual data (e.g., machine ID, line ID, order ID, shift).
+- Determine the time grain, history depth, and latency of the data, and choose default time windows accordingly.
+- Prioritize KPIs that provide actionable operational insights rather than simple record counts.
 
-Do not assume specific database, table, column, or machine-state names. Map the actual schema to manufacturing semantic roles using observed values and relationships.
+Important: Do not assume specific table names, column names, units, or data structures. Adapt all KQL queries and visualizations to the actual Eventhouse schema. Run each query and inspect its actual result shape before binding it to a visual.
 
-Validate relationships between plants, lines, machines, work orders, and products before using them in calculations.
+## 2. Identify meaningful manufacturing KPIs
 
-If multiple manufacturers or unrelated plant networks exist, select the configured organization or clearly separate them. Do not silently aggregate unrelated operations.
+Use your knowledge of manufacturing operations (ISA-95, OEE, TPM, Lean, SPC practices) to identify the most valuable metrics supported by the available data.
 
-If the data cannot identify at least a timestamp and a plant, line, machine, work order, or production entity, create a schema and compatibility view rather than fabricated manufacturing KPIs.
+Consider the following business areas:
 
-2. Build the operational dashboard
+**Production performance**
 
-Create a professional Manufacturing Operations Command Center organized around the following areas.
+- OEE (Overall Equipment Effectiveness) and its components: Availability × Performance × Quality
+- Throughput / units produced vs. plan or target, by hour, shift, line, or product
+- Actual vs. ideal cycle time
+- Production attainment and schedule adherence
 
-Plant overview
+**Equipment health and maintenance**
 
-Display 4–6 of the most meaningful KPIs supported by the data, such as:
+- Live machine status across the plant floor (running, idle, stopped, fault, maintenance)
+- Sensor readings against operating limits
+- Anomalies detected in telemetry (e.g., abnormal vibration or temperature)
+- Predicted time until a sensor reaches its limit (predictive maintenance)
+- Asset health score, MTBF, and MTTR where event history supports them
 
-- Current production volume.
-- Throughput.
-- Active or running machines.
-- Machines stopped, idle, or faulted.
-- Availability.
-- Performance.
-- Quality or first-pass yield.
-- Overall Equipment Effectiveness.
-- Downtime.
-- Scrap or defect rate.
-- Production versus target.
-- Active alarms or anomalies.
+**Downtime and losses**
 
-Only display metrics that can be calculated reliably.
+- Total downtime and lost production time
+- Downtime by reason, ranked (Pareto) to expose the biggest loss drivers
+- Machines or lines with recurring stoppages
+- Micro-stops and speed losses where data granularity allows
 
-Show:
+**Quality**
 
-- Current operating state across plants and lines.
-- Recent production performance.
-- The most important active exceptions.
-- The last event timestamp and data freshness.
-- Performance relative to a previous shift or period when the comparison is valid.
+- First-pass yield, scrap/reject rate, and defects by type
+- Statistical Process Control (SPC): control charts with mean and control limits (UCL/LCL), and out-of-control points highlighted
+- Process capability (Cp/Cpk) where specification limits are available
+- Quality drift linked to equipment conditions
 
-Production performance
+**Alerts and exceptions**
 
-Create an interactive production view that can include:
+- Active alarms and their severity
+- Anomaly and forecast-based early warnings
+- Conditions requiring immediate attention, sorted by severity and recency
 
-- Production volume and throughput over time.
-- Good, rejected, scrapped, and reworked units.
-- Performance by plant, line, product, shift, or work order.
-- Production versus target.
-- Cycle-time or run-rate trends.
-- Shift comparison.
-- Bottleneck lines or machines.
-- Changeover duration and frequency.
-- Production loss by reason.
+These are examples of potentially useful KPIs, not mandatory requirements.
 
-Make a plant, line, or machine status visualization the dominant operational view. Depending on available data, use:
+Only include metrics that can be meaningfully calculated from the available data. Do not fabricate metrics, assume missing information, or use synthetic data.
 
-- A plant or line status grid.
-- A factory topology view.
-- A machine health matrix.
-- A line-by-time heatmap.
-- A ranked production performance view.
+When calculating KPIs, use standard manufacturing definitions (for example, OEE = Availability × Performance × Quality, using planned production time and ideal cycle time) and clearly communicate any assumptions, such as targets, shift boundaries, or ideal rates that are not present in the data.
 
-Use an actual plant topology only when reliable topology or hierarchy data exists. Do not invent physical layouts.
+## 3. Leverage the unique capabilities of Eventhouse and KQL
 
-Equipment health
+The dashboard must showcase what makes Eventhouse ideal for real-time manufacturing analytics. Where supported by the data, use:
 
-Create a machine-health view that allows users to:
+- Time-series analysis: make-series and bin() for gap-filled trends at the right grain.
+- Anomaly detection: series_decompose_anomalies() to flag abnormal sensor behavior against a learned baseline.
+- Forecasting: series_decompose_forecast() or series_fit_line() to project sensor trends and estimate time until a limit breach.
+- Latest state per asset: arg_max() to show the current status of every machine.
+- Pre-aggregation: recommend materialized views (e.g., per-minute OEE components) and update policies for parsing and enriching raw streams, if they would materially improve performance.
+- Windowed statistics: rolling averages, standard deviations, and percentiles for SPC and baselines.
 
-- Select a plant, line, and machine.
-- See the latest known machine state.
-- Review available sensor trends.
-- View alarms and fault events.
-- Compare current readings with historical behavior.
-- Identify machines with unusual readings or repeated interruptions.
-- Understand recent maintenance activity.
-- Review the ordered event and state timeline.
+For transparency and education, make the KQL behind each visual viewable from that visual (for example, a "Show KQL" toggle with a copy button), labeled with the Eventhouse capabilities it uses.
 
-Use configured operating limits when available.
+## 4. Design the dashboard
 
-If no configured limits exist, statistical deviations may be highlighted only when enough history exists to establish a defensible baseline. Label these as observed anomalies, not confirmed faults.
+Create a visually compelling, professional dashboard optimized for a manufacturing control room. It should be clean, high-contrast, and readable from a distance, with consistent status colors (e.g., green = running, amber = idle/warning, red = stopped/fault, blue/gray = maintenance). Default to a light theme, with a toggle for dark mode.
 
-Do not infer a root cause from correlation alone.
+Organize the experience into three layers:
 
-OEE, downtime, and quality
+### Plant overview
 
-Create analysis views for supported measures such as:
+- A header showing live status (live/paused indicator, last event time, ingestion rate, and latency where available).
+- 4–6 prominent KPI cards, typically: OEE with its A/P/Q breakdown against targets, units produced vs. plan, machines running, active alarms, and average asset health.
+- A factory floor map: a grid of all lines and machines, each tile showing live status, key sensor values, and a health indicator. Unhealthy machines should stand out immediately.
 
-- Overall Equipment Effectiveness.
-- Availability, Performance, and Quality components.
-- Downtime by plant, line, machine, shift, and reason.
-- Planned versus unplanned downtime.
-- Mean downtime or interruption duration.
-- Quality yield.
-- Defect and scrap trends.
-- Defect categories.
-- First-pass yield.
-- Rework.
-- Changeover performance.
+### Operational trends and analysis
 
-Calculate OEE only when its components or a trusted precomputed OEE field exist.
+Choose appropriate visualizations based on the available data, such as:
 
-When calculating OEE:
+- Live telemetry time series per line/machine, with operating limits and anomaly markers
+- Throughput by hour or shift (stacked by line) against the plan/target line
+- SPC control chart for a critical quality characteristic, with UCL/mean/LCL and out-of-control points highlighted
+- Downtime Pareto chart (bars by reason plus a cumulative-percentage line)
+- A live alerts/event stream, filterable by severity
 
-- Availability should use operating time divided by planned production time.
-- Performance should use a defensible ideal-cycle-time or ideal-rate calculation.
-- Quality should use good units divided by total produced units.
-- OEE should be Availability × Performance × Quality.
+### Machine details (drill-down)
 
-Do not substitute elapsed clock time for planned production time without a documented reason.
+Selecting a machine (from the floor map, a chart, or an alert) opens a detail view showing:
 
-Do not estimate missing OEE components. If OEE cannot be calculated, show supported alternatives such as throughput, utilization, yield, downtime, or production versus target.
+- All current sensor readings against their limits
+- Trend charts with anomalies and a forward forecast, including the projected time to reach a limit
+- Production and health statistics for the machine
+- The machine's recent alerts and events
+- The KQL used for this view
 
-Machine and event investigation
+## 5. Enable real-time monitoring and interactivity
 
-When a machine, line, work order, or alarm is selected, display available details such as:
-
-- Plant and line.
-- Machine or asset identifier.
-- Current state.
-- Current work order or product.
-- Production counts.
-- Recent sensor readings.
-- Active alarms.
-- Downtime history.
-- Quality events.
-- Maintenance events.
-- Recent state changes.
-- Ordered raw event details.
-
-Enable navigation from:
-
-Plant → Line → Machine → Work order or event
-
-3. Dashboard design
-
-Create a modern, information-dense interface suitable for a plant control room.
-
-- Use a compact header and minimal filter area.
-- Keep production health and active exceptions visible without scrolling.
-- Make the plant, line, or machine status view visually dominant.
-- Use consistent machine-state colors throughout the dashboard.
-- Use accessible colors for normal, warning, critical, idle, stopped, and unknown conditions.
-- Show units explicitly for sensor and production measures.
-- Use appropriate precision; do not display unnecessary decimal places.
-- Separate current state from historical performance.
-- Avoid excessive whitespace.
-- Use familiar manufacturing terminology derived from the data.
-- Do not add customer branding unless it is available in the app configuration or user instructions.
-
-Avoid empty visuals. Replace unsupported visuals with useful alternatives grounded in the available data.
-
-4. Real-time monitoring and interactivity
+The dashboard must demonstrate real-time capabilities with Microsoft Fabric Eventhouse.
 
 Implement:
 
-- Automatic data refresh.
-- User-selectable refresh intervals of 1, 5, and 30 seconds, defaulting to 5 seconds.
-- A clear last-updated timestamp.
-- An ingestion-lag or stale-data indicator.
-- A time-range selector with a sensible default.
-- Filters for available dimensions such as plant, line, machine, shift, product, work order, machine state, alarm severity, and downtime reason.
-- Dynamic KPIs that respond to filters and time range.
-- Cross-visual filtering.
-- Drill-down and drill-through.
-- Machine and work-order selection.
-- Navigation between plant overview, production, equipment health, quality, and event details.
+- Live refresh: Automatically update data at an interval that matches the ingestion cadence, with a visible live indicator and a pause/resume control.
+- Time-range selection: Allow users to explore different periods (e.g., last 15 minutes, last hour, current shift, last 24 hours).
+- Interactive filtering: Provide relevant filters based on the available data, such as line, machine, product, shift, status, or alarm severity.
+- Cross-visual interaction: Selections in one visual (e.g., a line, machine, or downtime reason) should filter or highlight related views.
+- Drill-down: Navigate from plant-level KPIs to line, machine, and individual event records.
+- Dynamic KPIs: Ensure all metrics respond correctly to filters and time-range selections.
+- Resilience: Show clear loading, empty, and error states. Never hide a failed query behind an endless loading indicator.
 
-Populate Plant, Line, Machine, and other entity selectors using stable hierarchy or dimension queries. Do not populate them only from entities active in the current live window.
+## 6. Ensure the dashboard is meaningful and operational
 
-Default optional filters to All.
+Apply the following principles:
 
-Preserve relevant filters and selected entities during refresh.
+- Prioritize operational relevance over the number of visualizations.
+- Highlight exceptions, anomalies, and emerging risks rather than only presenting aggregate statistics.
+- Prefer actionable metrics (what is failing, where, why, and what will happen next) over generic counts.
+- Use clear manufacturing terminology and business-friendly labels, with units of measure on every value.
+- Ensure visualizations are connected through consistent filtering and interaction.
+- Select sensible default time ranges based on the available data.
+- Avoid empty or misleading visualizations; if a metric cannot be supported by the data, omit it and explain why.
+- Never invent data, metrics, targets, or unsupported relationships. If no Eventhouse is connected or required data is missing, stop and ask; use clearly labeled sample data only if I explicitly approve it.
+- Ensure accessibility: sufficient contrast, keyboard navigation, and text labels that do not rely on color alone.
 
-5. Data accuracy and metric eligibility
+## Expected outcome
 
-Apply the following rules:
-
-- Use actual data from the connected Eventhouse.
-- Never fabricate machines, production targets, thresholds, downtime causes, or sensor readings.
-- Use the latest valid state record for current machine status.
-- Do not count telemetry samples as production events.
-- Do not sum cumulative machine counters without converting them into valid increments.
-- Detect counter resets before calculating changes.
-- Preserve and display units of measure.
-- Do not combine measurements expressed in incompatible units.
-- Use the plant’s configured timezone or clearly display UTC.
-- Do not mix shifts or production days without accounting for the applicable shift calendar.
-- Distinguish planned and unplanned downtime only when the data supports the distinction.
-- Do not classify an idle machine as failed without an explicit state or rule.
-- Use targets and operating limits only when found in the data or configuration.
-- Distinguish a detected statistical anomaly from a confirmed equipment fault.
-- Handle late, duplicated, missing, and out-of-order events.
-- Make derived KPI definitions visible or discoverable.
-
-6. Build and validate
-
-Inspect the existing Fabric App repository before making changes.
-
-Reuse its supported:
-
-- Eventhouse connection.
-- Authentication and authorization.
-- Fabric SDK or API clients.
-- Query patterns.
-- Components and visual libraries.
-- Navigation.
-- Deployment and app-link conventions.
-
-Do not replace the scaffold or invent unsupported APIs.
-
-Build incrementally:
-
-1. Validate access to the connected Eventhouse.
-2. Discover and map the schema.
-3. Establish entity grain and latest-state logic.
-4. Create and execute the core plant and production queries.
-5. Build the overview and dominant plant or line visualization.
-6. Add machine investigation, quality, downtime, and anomaly views.
-7. Add refresh, filters, cross-filtering, and drill-through.
-8. Integrate the dashboard into the Fabric App.
-
-Before completing the implementation:
-
-- Execute every generated query.
-- Verify the grain and definition of every KPI.
-- Validate OEE component calculations when OEE is shown.
-- Verify that current-state queries return one latest state per relevant entity.
-- Confirm that every visual renders without a query error.
-- Verify that filters affect applicable visuals.
-- Verify cross-filtering and drill-through.
-- Verify that newly received telemetry or production events appear.
-- Verify that refresh preserves user context where appropriate.
-- Verify that the app opens the completed dashboard.
-- Remove or replace empty and misleading visuals.
-- Confirm that no credentials or secrets were committed.
-
-If a query or optional visualization fails, correct it or substitute a supported alternative without abandoning the dashboard.
-
-At completion, report:
-
-- The discovered datasets and semantic mapping.
-- The entity and event grains used.
-- The dashboard pages and visuals created.
-- KPI definitions and formulas.
-- Omitted KPIs and the missing inputs.
-- Timezone, shift, counter, and unit handling.
-- The result of each validation check.
-
-Expected outcome:
-
-A complete Manufacturing Operations Command Center powered by the connected Eventhouse, with meaningful plant and production KPIs, machine-health investigation, real-time monitoring, and schema-aware calculations that adapt safely to the available manufacturing data.
+- A fully functional, industry-specific Real-Time Manufacturing Operations Dashboard powered by the specified Eventhouse.
+- The dashboard should automatically adapt to the available data, present meaningful manufacturing KPIs (OEE, throughput, downtime, quality, and equipment health), detect anomalies and predict issues before they occur, refresh as new data arrives, and provide an interactive experience for monitoring and investigating plant operations from the factory floor down to an individual machine.
+- Validate the generated KQL queries and dashboard interactions against the connected Eventhouse before completing the implementation, and summarize the KPIs included, the assumptions made, and any metrics omitted due to missing data.
 ```
 
-## Industry-specific notes
+## Validate the dashboard
 
-- OEE is omitted when its required inputs or a trusted precomputed measure are unavailable.
-- The prompt distinguishes telemetry samples, state changes, cumulative counters, and production events to avoid misleading totals.
-- Statistical deviations are labeled as observed anomalies, not confirmed faults.
+- Check that each machine has one latest state. Don't count telemetry samples as production events. Convert cumulative counters to increments and account for resets.
+- Confirm units, time zones, and shift boundaries. Omit OEE unless you have a trusted measure or all three components: availability, performance, and quality.
+- Distinguish statistical anomalies from confirmed faults. Check that refresh preserves the selected line and machine.
 
-The generated dashboard is a starting point. Validate its queries, KPI definitions, security, privacy, and interactions before using it for business decisions or production workloads.
+Next, add [Live Floor](live-floor.md) to the same app. It reuses the dashboard's machine details, queries, and status colors.
