@@ -1,37 +1,34 @@
-# Build industry-specific real-time dashboards with Microsoft Fabric
+# Build operational dashboards with Microsoft Fabric Apps and Eventhouse
 
-Turn your Eventhouse data into an interactive operational dashboard in a Fabric App using a coding agent and a ready-to-customize industry prompt.
+Use a coding agent to build a dashboard in a Fabric app with the [Eventhouse connector (preview)](https://learn.microsoft.com/en-us/fabric/apps/eventhouse-connector). The industry prompts adapt to your data. The Fabric observability walkthrough uses a fixed set of demo records.
 
-Choose a scenario, copy the prompt into your coding agent in Visual Studio Code, and use the generated dashboard as a starting point for your own solution. The prompts guide the agent to discover your data schema rather than assuming specific tables or columns.
- **Visual Studio Code is optional:** use a supported coding agent in your preferred development environment.
+## Choose a prompt
 
-> These prompts are AI-assisted starting points, not production-certified dashboards. Results depend on your data, integration, and environment. Validate generated queries and KPIs before relying on them.
+Open a link and copy the entire code block into your coding agent. For manufacturing, run the two prompts in order in the same project. Fabric Signal Room is a separate scenario.
+
+| Scenario | Prompt | What you'll build |
+| --- | --- | --- |
+| Manufacturing, step 1 | [Plant Control Room](prompts/manufacturing.md) | Monitor production, downtime, quality, and machine health. |
+| Manufacturing, step 2 | [Live Floor](prompts/live-floor.md) | Add a floor view with machine status, process flow, and drill-down. |
+| Fabric observability | [Fabric Signal Room](prompts/fabric-observability.md) | Investigate a missed refresh using capacity, job, query, and table evidence. |
+| Airlines | [Airline operations](prompts/airlines.md) | Monitor flights, disruptions, and airports. |
+| Retail | [Store operations](prompts/retail.md) | Track sales, inventory, and returns. |
+| Healthcare | [Hospital operations](prompts/healthcare.md) | Explore hospital capacity and patient flow. |
+
+## Quick start
+
+1. In your Fabric workspace, select **New item > App**. Run the setup command shown in Fabric and open the generated project in your preferred editor.
+2. Follow [Getting started](docs/getting-started.md) to check for `eventhouse` in `npx rayfin connector types --json` and add the connector to your **KQL database** with `executeQuery`.
+3. Run the selected prompt. Review the parameterized KQL saved in `rayfin/rayfin.yml`. App code calls a `queryId` with parameters, not raw KQL.
+4. Deploy with `npx rayfin up`. Sign in to the deployed app, run each saved query, and compare its results with the same KQL and parameters in the source database.
+
+> Saved queries run as the **app owner**, not the viewer. Only expose results intended for every signed-in app viewer. Filters are not access controls.
 
 ## Watch the demo
 
 [Watch the Fabric App dashboard demo](assets/demo.mp4)
 
 The recording demonstrates one possible result using a prepared dataset. Your dashboard may differ.
-
-## Choose an industry
-
-| Industry | Operational scenario | Prompt |
-| --- | --- | --- |
-| Airlines | Flight monitoring, disruptions, airports | [Airlines](prompts/airlines.md) |
-| Retail | Store performance, inventory, fulfillment | [Retail](prompts/retail.md) |
-| Manufacturing | Production, equipment health, downtime | [Manufacturing](prompts/manufacturing.md) |
-| Healthcare | Hospital capacity and patient flow | [Healthcare](prompts/healthcare.md) |
-
-## Quick start
-
-1. In a Fabric workspace, select **New item > App**.
-2. Set up the project using the instructions provided by Fabric, in a terminal or development environment of your choice.
-3. Configure and verify secure Eventhouse access through an integration supported in your environment. **Eventhouse is not listed among the standard Fabric Apps connector types in current Microsoft Learn documentation.** Do not assume the standard connector command supports it.
-4. Copy an industry prompt, optionally customize it, and run it with your coding agent in the existing app project.
-5. Preview the app, deploy the changes, and open the deployed app link.
-6. Validate the dashboard's KPIs, filters, interactions, and refresh against actual data.
-
-See the [Getting started guide](docs/getting-started.md) for prerequisites, detailed steps, best practices, and limitations.
 
 ## What to expect
 
@@ -43,7 +40,7 @@ Add accurate business definitions, preferred KPIs, organizational scope, or visu
 
 ## Repository layout
 
-- `prompts/`: One Markdown prompt per industry.
+- `prompts/`: One copyable prompt per scenario or step.
 - `docs/getting-started.md`: Shared instructions, limitations, and best practices.
 - `assets/demo.mp4`: Recorded walkthrough.
 - `assets/screenshots/`: Optional images.
@@ -52,6 +49,7 @@ Add accurate business definitions, preferred KPIs, organizational scope, or visu
 
 - [Create your first Fabric app](https://learn.microsoft.com/en-us/fabric/apps/create-app)
 - [Develop apps with AI coding agents](https://learn.microsoft.com/en-us/fabric/apps/ai-agent-development-for-apps)
+- [Create an app with the Eventhouse connector (preview)](https://learn.microsoft.com/en-us/fabric/apps/eventhouse-connector)
 - [Connect Fabric Apps to Fabric data](https://learn.microsoft.com/en-us/fabric/apps/connectors)
 - [Deploy a Fabric app](https://learn.microsoft.com/en-us/fabric/apps/deploy-app)
 
