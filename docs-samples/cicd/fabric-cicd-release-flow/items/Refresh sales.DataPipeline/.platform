@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "Refresh sales",
+    "description": "Runs Calculate Sales with the target from Sales Settings"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "89df509b-2760-47f4-9850-deae2c49c8c4"
+  }
+}

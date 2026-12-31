@@ -1,0 +1,6 @@
+.terraform/
+*.tfplan
+tfplan
+*.tfstate*
+__pycache__/
+.venv/

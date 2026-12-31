@@ -1,0 +1,30 @@
+parameters:
+  - name: workspace
+    type: string
+  - name: environment
+    type: string
+
+steps:
+  - checkout: self
+  - task: UsePythonVersion@0
+    displayName: Use Python 3.12
+    inputs:
+      versionSpec: "3.12"
+  - script: pip install --quiet fabric-cicd==1.6.0 azure-identity requests deltalake==1.7.0 pyarrow
+    displayName: Install fabric-cicd
+  - script: python release/deploy.py
+    displayName: Deploy to ${{ parameters.workspace }}
+    env:
+      TENANT_ID: $(TENANT_ID)
+      CLIENT_ID: $(CLIENT_ID)
+      CLIENT_SECRET: $(CLIENT_SECRET)
+      TARGET_WORKSPACE: ${{ parameters.workspace }}
+      ENVIRONMENT: ${{ parameters.environment }}
+  - script: python release/verify.py
+    displayName: Check ${{ parameters.workspace }}
+    env:
+      TENANT_ID: $(TENANT_ID)
+      CLIENT_ID: $(CLIENT_ID)
+      CLIENT_SECRET: $(CLIENT_SECRET)
+      TARGET_WORKSPACE: ${{ parameters.workspace }}
+      ENVIRONMENT: ${{ parameters.environment }}

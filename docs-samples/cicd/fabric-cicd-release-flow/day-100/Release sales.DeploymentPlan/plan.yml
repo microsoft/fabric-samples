@@ -1,0 +1,26 @@
+$schema: https://developer.microsoft.com/json-schemas/fabric/item/deploymentPlan/definition/plan/1.0.0/schema.json
+version: 1.0.0
+groups:
+  - name: Sales Settings
+    logicalId: f8b11841-d823-4a4a-9b15-1fdd469c7dda
+  - name: RetailSales
+    logicalId: 6c2d1d5a-dec2-4fc7-97ee-b2bfbfec4e96
+    dependsOn:
+      - groupName: Sales Settings
+  - name: Calculate Sales
+    logicalId: f37b74ee-9a0e-4e24-92f6-9098d0547157
+    dependsOn:
+      - groupName: RetailSales
+  - name: Refresh sales
+    logicalId: 89df509b-2760-47f4-9850-deae2c49c8c4
+    dependsOn:
+      - groupName: Calculate Sales
+    postActions:
+      - name: Run Refresh sales
+        job:
+          type: Execute
+          logicalId: 89df509b-2760-47f4-9850-deae2c49c8c4
+  - name: Sales Metrics
+    logicalId: 615e5109-9437-91ba-43bb-5b23cf071994
+    dependsOn:
+      - groupName: Refresh sales

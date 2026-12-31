@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "RetailSales",
+    "description": "Retail Sales data"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6c2d1d5a-dec2-4fc7-97ee-b2bfbfec4e96"
+  }
+}
