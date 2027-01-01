@@ -1,0 +1,9 @@
+// Failed events per consumer and EG error code.
+// Count is the number of failed events in each one-minute reporting window.
+let _lookback = 7d;
+BusinessEventErrorLogs
+| where Timestamp > ago(_lookback)
+| where ErrorCategory == "InternalServerError"
+| extend ErrorCode = extract(@"^(EG\d{4})", 1, ErrorMessage)
+| summarize FailedEvents = sum(Count) by WorkspaceId, ItemId, ItemKind, ErrorCode
+| order by FailedEvents desc

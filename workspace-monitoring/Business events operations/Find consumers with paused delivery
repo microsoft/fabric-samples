@@ -1,0 +1,9 @@
+// Latest pause record for each consumer.
+// A pause is reported once, and again if it continues for about 24 hours.
+// A missing newer record doesn't mean that delivery resumed.
+let _lookback = 7d;
+BusinessEventErrorLogs
+| where Timestamp > ago(_lookback)
+| where ErrorCategory in ("CapacityError", "AuthorizationFailed", "ConsumerUnavailable", "PauseReasonUnknown")
+| summarize arg_max(Timestamp, ErrorCategory, ErrorMessage) by WorkspaceId, ItemId, ItemKind
+| order by Timestamp desc
