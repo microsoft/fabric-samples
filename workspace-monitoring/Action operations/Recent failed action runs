@@ -1,0 +1,15 @@
+ActionRuns
+| where Timestamp >= ago(24h)
+| project
+    Timestamp,
+    WorkspaceName,
+    ItemName,
+    ItemId,
+    ActionType,
+    ErrorCode,
+    DurationMs,
+    CallingArtifactId,
+    CorrelationId,
+    OperationId
+| order by Timestamp desc
+| take 100

@@ -1,0 +1,10 @@
+ActionRuns
+| where Timestamp >= ago(24h)
+| summarize
+    FailureCount = count(),
+    ErrorCodes = make_set(ErrorCode, 20),
+    ActionTypes = make_set(ActionType, 10),
+    P95DurationMs = percentile(DurationMs, 95),
+    LastSeen = max(Timestamp)
+    by WorkspaceId, WorkspaceName, ItemId, ItemName
+| order by FailureCount desc

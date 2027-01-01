@@ -1,0 +1,13 @@
+ActionRuns
+| where Timestamp >= ago(24h)
+| top 20 by DurationMs desc
+| project
+    Timestamp,
+    WorkspaceName,
+    ItemName,
+    ItemId,
+    ActionType,
+    ErrorCode,
+    DurationMs,
+    CorrelationId,
+    OperationId

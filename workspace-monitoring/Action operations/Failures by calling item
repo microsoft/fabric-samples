@@ -1,0 +1,10 @@
+let emptyGuid = "00000000-0000-0000-0000-000000000000";
+ActionRuns
+| where Timestamp >= ago(7d)
+| extend InvocationSource = iff(CallingArtifactId == emptyGuid, "Direct", "CallingItem")
+| summarize
+    FailureCount = count(),
+    ErrorCodes = make_set(ErrorCode, 10),
+    LastSeen = max(Timestamp)
+    by InvocationSource, CallingWorkspaceId, CallingArtifactId, ItemId, ItemName
+| order by FailureCount desc
