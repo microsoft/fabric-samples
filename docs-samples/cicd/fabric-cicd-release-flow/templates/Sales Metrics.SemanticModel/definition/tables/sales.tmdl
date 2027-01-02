@@ -1,0 +1,65 @@
+table sales
+	lineageTag: 30ba87f1-cf78-435a-acd5-55bfd3a4d6e2
+	sourceLineageTag: [dbo].[sales]
+
+	measure 'Gross Sales' = SUM(sales[gross_amount])
+		formatString: #,0.00
+
+	measure Refunds = SUM(sales[returns])
+		formatString: #,0.00
+
+	measure 'Net Sales' = SUM(sales[amount])
+		formatString: #,0.00
+		lineageTag: 5047dbd7-9d30-44eb-b48e-e482014d6163
+
+	measure Target = MAX(sales[sales_target])
+		formatString: #,0
+
+	measure Status = IF([Net Sales] >= [Target], "On target", "Below target")
+
+	column region
+		dataType: string
+		lineageTag: 7561f57c-9cc1-494d-a9b6-3288582454fc
+		sourceLineageTag: region
+		summarizeBy: none
+		sourceColumn: region
+
+	column product
+		dataType: string
+		lineageTag: 2206b403-cbf1-4722-a234-620e263a41b6
+		sourceLineageTag: product
+		summarizeBy: none
+		sourceColumn: product
+
+	column gross_amount
+		dataType: decimal
+		sourceLineageTag: gross_amount
+		summarizeBy: sum
+		sourceColumn: gross_amount
+
+	column returns
+		dataType: decimal
+		sourceLineageTag: returns
+		summarizeBy: sum
+		sourceColumn: returns
+
+	column amount
+		dataType: decimal
+		lineageTag: 5eab147e-e0e3-4abf-8693-02b958d13269
+		sourceLineageTag: amount
+		summarizeBy: sum
+		sourceColumn: amount
+
+	column sales_target
+		dataType: int64
+		sourceLineageTag: sales_target
+		summarizeBy: none
+		sourceColumn: sales_target
+
+	partition sales = entity
+		mode: directLake
+		source
+			entityName: sales
+			schemaName: dbo
+			expressionSource: DatabaseQuery
+

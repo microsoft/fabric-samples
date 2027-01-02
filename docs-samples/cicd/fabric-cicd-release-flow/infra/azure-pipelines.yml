@@ -1,0 +1,113 @@
+# Creates the Retail Sales workspaces: plan, approve, then apply the reviewed plan.
+
+trigger: none
+pr: none
+
+variables:
+  - group: retail-sales
+  - name: TF_VERSION
+    value: 1.13.1
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Plan
+    jobs:
+      - job: Plan
+        steps:
+          - checkout: self
+
+          - script: |
+              set -e
+              curl -fsSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/$(TF_VERSION)/terraform_$(TF_VERSION)_linux_amd64.zip"
+              sudo unzip -o -q /tmp/tf.zip -d /usr/local/bin
+              terraform -version
+            displayName: Install Terraform
+
+          - script: |
+              set -e
+              terraform init -input=false -backend-config=backend.hcl
+              terraform validate
+              set +e
+              terraform plan -input=false -detailed-exitcode -out=tfplan
+              result=$?
+              set -e
+              if [ $result -eq 1 ]; then exit 1; fi
+              if [ $result -eq 2 ]; then changes=true; else changes=false; fi
+              echo "##vso[task.setvariable variable=hasChanges;isOutput=true]$changes"
+              {
+                echo '```'
+                terraform show -no-color tfplan
+                echo '```'
+              } > "$(Agent.TempDirectory)/plan.md"
+              echo "##vso[task.uploadsummary]$(Agent.TempDirectory)/plan.md"
+            name: planStep
+            displayName: Terraform plan
+            workingDirectory: infra
+            env:
+              TF_VAR_tenant_id: $(TENANT_ID)
+              TF_VAR_client_id: $(CLIENT_ID)
+              TF_VAR_client_secret: $(CLIENT_SECRET)
+              TF_VAR_capacity_id: $(CAPACITY_ID)
+              TF_VAR_developer_id: $(DEVELOPER_ID)
+              TF_VAR_organization_name: $(ORGANIZATION_NAME)
+              TF_VAR_project_name: $(System.TeamProject)
+              TF_VAR_repository_name: $(Build.Repository.Name)
+              ARM_TENANT_ID: $(TENANT_ID)
+              ARM_CLIENT_ID: $(CLIENT_ID)
+              ARM_CLIENT_SECRET: $(CLIENT_SECRET)
+
+          - publish: infra/tfplan
+            artifact: tfplan
+            displayName: Publish the plan
+
+  - stage: Approve
+    dependsOn: Plan
+    condition: and(succeeded(), eq(dependencies.Plan.outputs['Plan.planStep.hasChanges'], 'true'))
+    jobs:
+      - job: WaitForApproval
+        pool: server
+        timeoutInMinutes: 1440
+        steps:
+          - task: ManualValidation@1
+            inputs:
+              notifyUsers: $(Build.RequestedForEmail)
+              instructions: Review the plan on the run's Summary or Extensions tab. Resume to apply it, or reject to stop.
+              onTimeout: reject
+
+  - stage: Apply
+    dependsOn: Approve
+    jobs:
+      - job: Apply
+        steps:
+          - checkout: self
+          - download: current
+            artifact: tfplan
+            displayName: Download the reviewed plan
+
+          - script: |
+              set -e
+              curl -fsSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/$(TF_VERSION)/terraform_$(TF_VERSION)_linux_amd64.zip"
+              sudo unzip -o -q /tmp/tf.zip -d /usr/local/bin
+              terraform -version
+            displayName: Install Terraform
+
+          - script: |
+              set -e
+              terraform init -input=false -backend-config=backend.hcl
+              terraform apply -input=false "$(Pipeline.Workspace)/tfplan/tfplan"
+            displayName: Terraform apply
+            workingDirectory: infra
+            env:
+              TF_VAR_tenant_id: $(TENANT_ID)
+              TF_VAR_client_id: $(CLIENT_ID)
+              TF_VAR_client_secret: $(CLIENT_SECRET)
+              TF_VAR_capacity_id: $(CAPACITY_ID)
+              TF_VAR_developer_id: $(DEVELOPER_ID)
+              TF_VAR_organization_name: $(ORGANIZATION_NAME)
+              TF_VAR_project_name: $(System.TeamProject)
+              TF_VAR_repository_name: $(Build.Repository.Name)
+              ARM_TENANT_ID: $(TENANT_ID)
+              ARM_CLIENT_ID: $(CLIENT_ID)
+              ARM_CLIENT_SECRET: $(CLIENT_SECRET)

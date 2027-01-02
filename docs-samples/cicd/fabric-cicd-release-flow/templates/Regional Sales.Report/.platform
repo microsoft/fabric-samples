@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Regional Sales",
+    "description": "Net sales and target by region"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ae3df36d-c75e-40d5-9078-bdbf58c9e8e2"
+  }
+}

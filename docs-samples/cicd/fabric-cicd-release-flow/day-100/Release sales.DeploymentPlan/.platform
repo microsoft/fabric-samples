@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DeploymentPlan",
+    "displayName": "Release sales",
+    "description": "Deploys Retail Sales in order and refreshes the sales table before the model"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "18567e8c-7fda-4353-a947-ed509d561771"
+  }
+}

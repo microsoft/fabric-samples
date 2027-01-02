@@ -1,0 +1,7 @@
+expression DatabaseQuery =
+		let
+		    database = Sql.Database("<dev-sql-endpoint>", "<dev-sql-endpoint-id>")
+		in
+		    database
+	lineageTag: 554da39b-4ee6-4a01-a0d6-90cfa0b3ea68
+

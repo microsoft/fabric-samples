@@ -1,0 +1,15 @@
+# The model in Git points to the lakehouse in Dev. For each deployment, find the
+# Dev value and replace it with the matching value in the target workspace.
+
+find_replace:
+  - find_value: "$workspace.Retail Sales - Dev.$items.Lakehouse.RetailSales.$sqlendpoint"
+    replace_value:
+      _ALL_: "$items.Lakehouse.RetailSales.$sqlendpoint"
+    item_type: "SemanticModel"
+    item_name: "Sales Metrics"
+
+  - find_value: "$workspace.Retail Sales - Dev.$items.Lakehouse.RetailSales.$sqlendpointid"
+    replace_value:
+      _ALL_: "$items.Lakehouse.RetailSales.$sqlendpointid"
+    item_type: "SemanticModel"
+    item_name: "Sales Metrics"

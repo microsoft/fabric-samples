@@ -1,0 +1,69 @@
+# Releases a version tag from main: Test first, then Production after approval.
+
+name: $(Build.SourceBranchName)-$(Rev:r)
+
+trigger:
+  branches:
+    include:
+      - refs/tags/v*
+
+pr: none
+
+variables:
+  - group: retail-sales
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Validate
+    displayName: Check the tag
+    jobs:
+      - job: CheckTag
+        displayName: Tag is on main
+        steps:
+          - checkout: self
+            fetchDepth: 0
+            persistCredentials: true
+          - script: |
+              set -e
+              if [[ "$(Build.SourceBranch)" != refs/tags/v* ]]; then
+                echo "##vso[task.logissue type=error]Only version tags are released."
+                exit 1
+              fi
+              git fetch --quiet origin main
+              if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+                echo "##vso[task.logissue type=error]The tag isn't on main."
+                exit 1
+              fi
+            displayName: Check that the tag is on main
+
+  - stage: Test
+    dependsOn: Validate
+    jobs:
+      - deployment: Deploy
+        displayName: Deploy to Retail Sales - Test
+        environment: retail-sales-test
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: steps.yml
+                  parameters:
+                    workspace: Retail Sales - Test
+                    environment: TEST
+
+  - stage: Production
+    dependsOn: Test
+    jobs:
+      - deployment: Deploy
+        displayName: Deploy to Retail Sales - Prod
+        environment: retail-sales-prod
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: steps.yml
+                  parameters:
+                    workspace: Retail Sales - Prod
+                    environment: PROD

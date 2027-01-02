@@ -1,0 +1,38 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "f37b74ee-9a0e-4e24-92f6-9098d0547157",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "sales_target": {
+              "value": {
+                "value": "@pipeline().libraryVariables.sales_target",
+                "type": "Expression"
+              },
+              "type": "int"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Calculate Sales",
+        "dependsOn": []
+      }
+    ],
+    "libraryVariables": {
+      "sales_target": {
+        "type": "Int",
+        "variableName": "sales_target",
+        "libraryName": "Sales Settings"
+      }
+    }
+  }
+}

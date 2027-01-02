@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "Calculate Sales",
+    "description": "Writes demo sales data to RetailSales"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f37b74ee-9a0e-4e24-92f6-9098d0547157"
+  }
+}

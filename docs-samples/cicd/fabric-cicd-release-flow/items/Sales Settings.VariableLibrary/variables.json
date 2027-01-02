@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/variables/1.0.0/schema.json",
+  "variables": [
+    {
+      "name": "sales_target",
+      "note": "Net sales target for each region",
+      "type": "Integer",
+      "value": 1000
+    }
+  ]
+}
